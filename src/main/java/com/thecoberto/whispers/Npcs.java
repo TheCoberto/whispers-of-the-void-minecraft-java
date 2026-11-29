@@ -38,6 +38,8 @@ import org.bukkit.util.Vector;
  * Shifter when they get close.
  */
 final class Npcs implements Listener {
+	/** An empty-looking name (a color reset), for player-shaped bodies that must not show a nametag. */
+	private static final String BLANK_NAME = "§r";
 	private static final List<String> PRESET_NAMES = List.of("WelloffGreat16", "Shep Farthies", "PiersFathesh",
 			"Topher Fasshi", "Trisha Fesphe", "Seth Frasphie", "TheCoberto", "M1cha4l", "Pebbles44", "HelpfulTom",
 			"FevreDream", "DR_ex", "TeeVee4", "Wackojacko", "Starstruckk", "Ay000", "RealBoy2000", "iKorbon",
@@ -99,7 +101,7 @@ final class Npcs implements Listener {
 		String value = plugin.getConfig().getString("shifter-skin.value", "");
 		String signature = plugin.getConfig().getString("shifter-skin.signature", "");
 		if (value.isEmpty() || signature.isEmpty()) return false;
-		NPC npc = registry.createNPC(EntityType.PLAYER, "Shifter");
+		NPC npc = registry.createNPC(EntityType.PLAYER, BLANK_NAME); // no "Shifter" nametag, see spawnHerobrine
 		npc.data().set(NPC.Metadata.NAMEPLATE_VISIBLE, false);
 		npc.data().set(NPC.Metadata.COLLIDABLE, false);
 		npc.getOrAddTrait(SkinTrait.class).setSkinPersistent("whispers_shifter", signature, value);
@@ -156,7 +158,9 @@ final class Npcs implements Listener {
 	// ---------- Herobrine ----------
 
 	void spawnHerobrine(Location at) {
-		NPC npc = registry.createNPC(EntityType.PLAYER, "Herobrine");
+		// A blank name: Citizens hides nameplates with a scoreboard team, which TAB (nametags) and
+		// Bedrock through Geyser can undo, and then "Herobrine" floated over his head.
+		NPC npc = registry.createNPC(EntityType.PLAYER, BLANK_NAME);
 		npc.data().set(NPC.Metadata.NAMEPLATE_VISIBLE, false);
 		String value = plugin.getConfig().getString("herobrine-skin.value", "");
 		String signature = plugin.getConfig().getString("herobrine-skin.signature", "");

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.6
+- Herobrine (and the Shifter's body) no longer show a nametag. They're named with a blank name (a color reset) instead of "Herobrine" and "Shifter": Citizens hides nameplates with a scoreboard team, which TAB's nametags and Bedrock through Geyser could undo.
+
 ## 1.0.5
 - A Shifter that spawns on its own (30-48 blocks away) now stands still and watches you half the time. Walk within 20 blocks and it vanishes (1 in 4 times it chases you instead); left alone, it's gone after 20-40 seconds. Far-off Shifters spawn twice as often as before (4% chance every 5 minutes, up from 2%).
 
