@@ -15,7 +15,7 @@ Paper port of the Bedrock add-on [whispers-of-the-void](https://github.com/TheCo
 
 A naturally spawning overworld creeper or skeleton has a 1 in 1,000 chance (`boss-chance` in `config.yml`) to be the Mutant Creeper or Skeleton King instead, never two of the same boss within 128 blocks. Toggle with `/whispers spawns bosses on|off`.
 
-- **Mutant Creeper**: 2.4x size, 200 health. Explosions far stronger than a creeper's (power 8); it survives them and keeps coming after a short recovery. Follows `mobGriefing`. Drops 6-14 gunpowder and 1-3 TNT.
+- **Mutant Creeper**: 2.4x size, 200 health. Its explosions are stronger than a creeper's (power 5, down from 8), with a 10-second attack cooldown after each blast. Natural spawns announce themselves in chat and despawn after 5 minutes without players within 48 blocks; summoned ones stay until killed. Follows `mobGriefing`. Drops 6-14 gunpowder and 1-3 TNT.
 - **Skeleton King**: 1.7x size with a crown, 250 health. Shoots, slams players within 5 blocks, summons up to 6 skeletons, and gets enraged (faster, summons more) below half health. His skeletons crumble when he dies. Drops an enchanted Skeleton King's Crown, an enchanted bow, bones and gold. With Skeleton Variants installed, some of his skeletons come out as variants.
 
 ## Commands (ops, `whispers.admin`)
