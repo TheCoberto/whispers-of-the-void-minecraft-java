@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -32,20 +33,24 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 /**
  * The two bosses: summoned (/whispers summon) or, very rarely, in place of a natural creeper or skeleton. Same health, abilities and loot as
  * Bedrock; they're scaled-up vanilla mobs, since Paper can't add their models.
  *
- * Mutant Creeper: 200 health, 2.4x size. Its blast is much stronger than a creeper's, it
- * survives it and keeps coming after a short recovery. Follows the mobGriefing rule.
+ * Mutant Creeper: 200 health, 2.4x size. Its blast is stronger than a creeper's; it survives
+ * the blast and has a 10-second attack cooldown. Follows the mobGriefing rule.
  *
  * Skeleton King: 250 health, 1.7x size with a crown. Slams players who get close, summons
  * skeletons (up to 6) and gets enraged below half health.
  */
 final class Bosses implements Listener {
-	private static final float BLAST_POWER = 8;
+	private static final float BLAST_POWER = 5;
+	private static final long MUTANT_CREEPER_ATTACK_COOLDOWN_MILLIS = 10_000;
+	private static final long NATURAL_MUTANT_CREEPER_IDLE_DESPAWN_MILLIS = 5 * 60_000;
+	private static final double NATURAL_MUTANT_CREEPER_PLAYER_RADIUS = 48;
 	private static final int MAX_MINIONS = 6;
 	private static final String MINION = "king_minion";
 
@@ -57,11 +62,18 @@ final class Bosses implements Listener {
 
 	private final WhispersPlugin plugin;
 	private final Map<UUID, King> kings = new HashMap<>();
+	private final NamespacedKey naturalMutantCreeperKey;
+	private final NamespacedKey lastNearbyPlayerKey;
+	private final NamespacedKey nextBlastAllowedKey;
 	private long now;
 
 	Bosses(WhispersPlugin plugin) {
 		this.plugin = plugin;
+		naturalMutantCreeperKey = new NamespacedKey(plugin, "natural_mutant_creeper");
+		lastNearbyPlayerKey = new NamespacedKey(plugin, "mutant_creeper_last_nearby_player");
+		nextBlastAllowedKey = new NamespacedKey(plugin, "mutant_creeper_next_blast_allowed");
 		Bukkit.getScheduler().runTaskTimer(plugin, this::tickKings, 10, 10);
+		Bukkit.getScheduler().runTaskTimer(plugin, this::tickNaturalMutantCreepers, 20, 20);
 	}
 
 	private static void setBase(LivingEntity e, Attribute attribute, double value) {
@@ -76,6 +88,10 @@ final class Bosses implements Listener {
 	// ---------- Mutant Creeper ----------
 
 	void spawnMutantCreeper(Location at) {
+		spawnMutantCreeper(at, false);
+	}
+
+	private void spawnMutantCreeper(Location at, boolean naturalSpawn) {
 		at.getWorld().spawn(at, Creeper.class, CreatureSpawnEvent.SpawnReason.CUSTOM, c -> {
 			WhispersPlugin.tag(c, "mutant_creeper");
 			c.customName(bossName("Mutant Creeper", NamedTextColor.GREEN));
@@ -84,22 +100,58 @@ final class Bosses implements Listener {
 			setBase(c, Attribute.GENERIC_MOVEMENT_SPEED, 0.26);
 			setBase(c, Attribute.GENERIC_SCALE, 2.4);
 			c.setRemoveWhenFarAway(false);
+			if (naturalSpawn) {
+				c.getPersistentDataContainer().set(naturalMutantCreeperKey, PersistentDataType.BYTE, (byte) 1);
+				c.getPersistentDataContainer().set(lastNearbyPlayerKey, PersistentDataType.LONG, System.currentTimeMillis());
+			}
 		});
 	}
 
 	@EventHandler(ignoreCancelled = true)
 	public void onPrime(ExplosionPrimeEvent event) {
 		if (!(event.getEntity() instanceof Creeper creeper) || !"mutant_creeper".equals(WhispersPlugin.kindOf(creeper))) return;
-		// Cancelling keeps the creeper alive (its fuse just resets); the blast is ours.
 		event.setCancelled(true);
+		long nowMillis = System.currentTimeMillis();
+		Long nextBlastAllowed = creeper.getPersistentDataContainer().get(nextBlastAllowedKey, PersistentDataType.LONG);
+		if (nextBlastAllowed != null && nowMillis < nextBlastAllowed) {
+			creeper.setIgnited(false);
+			creeper.setFuseTicks(0);
+			return;
+		}
+		creeper.getPersistentDataContainer().set(
+				nextBlastAllowedKey, PersistentDataType.LONG, nowMillis + MUTANT_CREEPER_ATTACK_COOLDOWN_MILLIS);
 		Location center = creeper.getLocation().add(0, 1.5, 0);
 		boolean breaksBlocks = Boolean.TRUE.equals(creeper.getWorld().getGameRuleValue(GameRule.MOB_GRIEFING));
 		creeper.getWorld().createExplosion(center, BLAST_POWER, false, breaksBlocks, creeper);
-		// Recovers for 4 seconds, barely moving.
+		creeper.setIgnited(false);
+		creeper.setFuseTicks(0);
 		setBase(creeper, Attribute.GENERIC_MOVEMENT_SPEED, 0.06);
 		Bukkit.getScheduler().runTaskLater(plugin, () -> {
-			if (creeper.isValid()) setBase(creeper, Attribute.GENERIC_MOVEMENT_SPEED, 0.3);
-		}, 80);
+			if (creeper.isValid()) setBase(creeper, Attribute.GENERIC_MOVEMENT_SPEED, 0.26);
+		}, MUTANT_CREEPER_ATTACK_COOLDOWN_MILLIS / 50);
+	}
+
+	private void tickNaturalMutantCreepers() {
+		long nowMillis = System.currentTimeMillis();
+		double playerRadiusSquared = NATURAL_MUTANT_CREEPER_PLAYER_RADIUS * NATURAL_MUTANT_CREEPER_PLAYER_RADIUS;
+		for (org.bukkit.World world : Bukkit.getWorlds()) {
+			for (Creeper creeper : world.getEntitiesByClass(Creeper.class)) {
+				var data = creeper.getPersistentDataContainer();
+				if (!data.has(naturalMutantCreeperKey, PersistentDataType.BYTE)) continue;
+				boolean playerNearby = world.getPlayers().stream()
+						.anyMatch(player -> player.getLocation().distanceSquared(creeper.getLocation()) <= playerRadiusSquared);
+				if (playerNearby) {
+					data.set(lastNearbyPlayerKey, PersistentDataType.LONG, nowMillis);
+					continue;
+				}
+				Long lastNearbyPlayer = data.get(lastNearbyPlayerKey, PersistentDataType.LONG);
+				if (lastNearbyPlayer == null) {
+					data.set(lastNearbyPlayerKey, PersistentDataType.LONG, nowMillis);
+				} else if (nowMillis - lastNearbyPlayer >= NATURAL_MUTANT_CREEPER_IDLE_DESPAWN_MILLIS) {
+					creeper.remove();
+				}
+			}
+		}
 	}
 
 	// ---------- Skeleton King ----------
@@ -211,11 +263,16 @@ final class Bosses implements Listener {
 		if (ThreadLocalRandom.current().nextDouble() >= plugin.getConfig().getDouble("boss-chance", 0.001)) return;
 		if (WhispersPlugin.nearby(at, kind, 128)) return;
 		event.setCancelled(true);
-		if (kind.equals("mutant_creeper")) spawnMutantCreeper(at);
+		if (kind.equals("mutant_creeper")) spawnMutantCreeper(at, true);
 		else spawnSkeletonKing(at);
 		for (Player p : playersNear(at, 48)) {
 			p.playSound(p, Sound.ENTITY_WITHER_AMBIENT, SoundCategory.HOSTILE, 0.8f, 0.5f);
-			p.sendActionBar(Component.text("Something big is nearby...", NamedTextColor.DARK_RED));
+			if (kind.equals("mutant_creeper")) {
+				p.sendMessage(Component.text("Mutant Creeper Nearby!", NamedTextColor.DARK_RED)
+						.decorate(TextDecoration.BOLD));
+			} else {
+				p.sendActionBar(Component.text("Something big is nearby...", NamedTextColor.DARK_RED));
+			}
 		}
 	}
 

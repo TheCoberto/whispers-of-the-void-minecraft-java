@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.7
+- Mutant Creeper explosions are weaker (power 5, down from 8) and have a 10-second attack cooldown. Natural spawns announce themselves in chat and despawn after 5 minutes without players within 48 blocks; summoned ones do not despawn.
+
 ## 1.0.6
 - Herobrine (and the Shifter's body) no longer show a nametag. They're named with a blank name (a color reset) instead of "Herobrine" and "Shifter": Citizens hides nameplates with a scoreboard team, which TAB's nametags and Bedrock through Geyser could undo.
 
