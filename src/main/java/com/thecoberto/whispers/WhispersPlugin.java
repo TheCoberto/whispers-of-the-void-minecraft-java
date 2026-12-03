@@ -28,22 +28,22 @@ import org.bukkit.plugin.java.JavaPlugin;
  * stalk, hide and watch you (the Shifter, its presence, Herobrine, Eyes in the
  * Dark, staring animals) and two bosses (Mutant Creeper, Skeleton King).
  *
- * Creatures spawn like the Bedrock spawn rules: every so often near each player
- * in the Overworld, with a chance, a distance band and (for some) darkness.
+ * Creatures spawn every so often near each player in the Overworld, with a
+ * chance, a distance band and (for some) darkness.
  */
 public final class WhispersPlugin extends JavaPlugin {
 	static NamespacedKey KIND;
 
-	/** A creature that spawns on its own, with the Bedrock spawn rule's numbers. */
+	/** A creature that spawns on its own. */
 	private record Rule(String setting, String kind, int everyTicks, double chance, int minDistance, int maxDistance, int maxLight) {
 	}
 
 	private static final List<Rule> RULES = List.of(
-			new Rule("shifter", "disguise", 3000, 0.03, 24, 48, 15),
-			new Rule("shifter", "shifter", 6000, 0.04, 30, 48, 15),
-			new Rule("presence", "presence", 4800, 0.03, 16, 32, 7),
-			new Rule("herobrine", "herobrine", 6000, 0.15, 28, 48, 15),
-			new Rule("eyes", "eyes", 3000, 0.25, 18, 40, 4));
+			new Rule("shifter", "disguise", 3000, 0.08, 24, 48, 15),
+			new Rule("shifter", "shifter", 6000, 0.015, 30, 48, 15),
+			new Rule("presence", "presence", 4800, 0.02, 16, 32, 7),
+			new Rule("herobrine", "herobrine", 6000, 0.05, 28, 48, 15),
+			new Rule("eyes", "eyes", 3000, 0.10, 18, 40, 4));
 
 	static final List<String> SETTINGS = List.of("shifter", "presence", "herobrine", "eyes", "staring", "bosses");
 	static final List<String> SUMMONABLE = List.of("shifter", "disguise", "shifted_player", "presence", "herobrine",

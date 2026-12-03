@@ -1,19 +1,21 @@
 # Whispers of the Void (Paper plugin)
 
-Paper port of the Bedrock add-on [whispers-of-the-void](https://github.com/TheCoberto/whispers-of-the-void): creatures that stalk, hide and watch you, plus two bosses. Spawn timing, chances, distances, health and loot match the Bedrock version.
+Paper port of the Bedrock add-on [whispers-of-the-void](https://github.com/TheCoberto/whispers-of-the-void): creatures that stalk, hide and watch you, plus two bosses. Some spawn chances are tuned separately from the Bedrock version.
 
 ## Creatures
 
 - **The Shifter**: hides as an ordinary mob (sheep, pig, cow, chicken, wolf, skeleton, zombie, spider, creeper, villager) that never attacks and keeps looking at you. Stay within 3 blocks of it for 2 seconds (or hit it) and it reveals itself as a tall dark figure (a player-shaped NPC with its own skin when Citizens is installed and `shifter-skin` is set) that, depending on its mood, stalks you and vanishes, stalks then chases, chases straight away, vanishes when you look at it and comes back invisible from behind, or sniffs you out unless you sneak. It also sometimes spawns on its own 30-48 blocks away; half of those just stand and watch you, vanishing if you come within 20 blocks (or, 1 in 4 times, chasing you) or after 20-40 seconds. 500 health; its hits weaken you; vanishing blinds anyone within 10 blocks.
 - **Shifted Players** (needs Citizens): the Shifter as a player with armor and tools, using an online player's name and skin, or a familiar-sounding one. They walk up, stop a few blocks away and look at you, and reveal the Shifter if you stay within 3 blocks for 2 seconds (or hit them).
-- **Shifter presence**: an unseen Shifter near you for 30-60 seconds in the dark. Whistles, knocks, footsteps, torches going out, and maybe a jumpscare.
+- **Shifter presence**: an unseen Shifter near you for 30-60 seconds in the dark. Whistles, knocks, footsteps, occasionally one torch going out, and a rare jumpscare.
 - **Herobrine** (needs Citizens): never attacks. Appears 28-48 blocks away and watches you. He lurks: mostly stares, now and then strolls a few blocks (never toward you), stops dead when you catch him walking, and sometimes moves while you look away. Looking back at him is safe, with only a tiny chance he vanishes. Get within 7 blocks or hit him and he's gone. Torches near him go out.
 - **Eyes in the Dark**: pale eyes in the darkness that blink, and vanish when you get within 12 blocks.
 - **Staring animals**: if you haven't slept in over a day, very rarely a herd of farm animals freezes and stares at you in total silence, then goes back to normal.
 
+Natural spawns are rolled per survival or adventure player in the Overworld: disguises have an 8% chance every 2.5 minutes. With Citizens installed, 60% of disguises are Shifted Players and 40% are mobs; without it, all are mobs. Eyes have a 10% chance every 2.5 minutes; far-off Shifters have a 1.5% chance and Herobrine a 5% chance every 5 minutes; presence has a 2% chance every 4 minutes. A valid loaded standing spot is still required, and nearby creatures can block a spawn. `/whispers spawns shifter on|off` controls both disguises and far-off Shifters.
+
 ## Bosses (`/whispers summon`, or very rarely on their own)
 
-A naturally spawning overworld creeper or skeleton has a 1 in 1,000 chance (`boss-chance` in `config.yml`) to be the Mutant Creeper or Skeleton King instead, never two of the same boss within 128 blocks. Toggle with `/whispers spawns bosses on|off`.
+A naturally spawning overworld creeper or skeleton has a 1 in 2,000 chance by default (`boss-chance` in `config.yml`) to be the Mutant Creeper or Skeleton King instead, never two of the same boss within 128 blocks. Existing configurations with an explicit `boss-chance` retain that value; set it to `0.0005` for the new default. Toggle with `/whispers spawns bosses on|off`.
 
 - **Mutant Creeper**: 2.4x size, 200 health. Its explosions are stronger than a creeper's (power 5, down from 8), with a 10-second attack cooldown after each blast. Natural spawns announce themselves in chat and despawn after 5 minutes without players within 48 blocks; summoned ones stay until killed. Follows `mobGriefing`. Drops 6-14 gunpowder and 1-3 TNT.
 - **Skeleton King**: 1.7x size with a crown, 250 health. Shoots, slams players within 5 blocks, summons up to 6 skeletons, and gets enraged (faster, summons more) below half health. His skeletons crumble when he dies. Drops an enchanted Skeleton King's Crown, an enchanted bow, bones and gold. With Skeleton Variants installed, some of his skeletons come out as variants.

@@ -246,7 +246,7 @@ final class Bosses implements Listener {
 
 	/**
 	 * A naturally spawning overworld creeper or skeleton is, very rarely, replaced by its boss
-	 * (boss-chance in config.yml, 1 in 1,000 by default). Never with another of the same boss
+	 * (boss-chance in config.yml, 1 in 2,000 by default). Never with another of the same boss
 	 * within 128 blocks.
 	 */
 	@EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -260,7 +260,7 @@ final class Bosses implements Listener {
 			default -> null;
 		};
 		if (kind == null) return;
-		if (ThreadLocalRandom.current().nextDouble() >= plugin.getConfig().getDouble("boss-chance", 0.001)) return;
+		if (ThreadLocalRandom.current().nextDouble() >= plugin.getConfig().getDouble("boss-chance", 0.0005)) return;
 		if (WhispersPlugin.nearby(at, kind, 128)) return;
 		event.setCancelled(true);
 		if (kind.equals("mutant_creeper")) spawnMutantCreeper(at, true);

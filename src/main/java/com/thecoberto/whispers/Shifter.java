@@ -103,8 +103,8 @@ final class Shifter implements Listener {
 	// ---------- Disguises ----------
 
 	void spawnDisguise(Location at) {
-		// One in eleven is a Shifted Player, when Citizens is there.
-		if (plugin.npcs != null && ThreadLocalRandom.current().nextInt(DISGUISES.size() + 1) == 0) {
+		// Three in five are Shifted Players, when Citizens is there.
+		if (plugin.npcs != null && ThreadLocalRandom.current().nextInt(5) < 3) {
 			plugin.npcs.spawnShiftedPlayer(at);
 			return;
 		}
