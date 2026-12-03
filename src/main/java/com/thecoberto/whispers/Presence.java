@@ -35,6 +35,7 @@ final class Presence implements Listener {
 		int seconds = ThreadLocalRandom.current().nextInt(30, 61);
 		final int[] elapsed = {0};
 		final boolean[] scared = {false};
+		final boolean[] torchAttempted = {false};
 		final BukkitTask[] task = new BukkitTask[1];
 		task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
 			elapsed[0] += 5;
@@ -47,9 +48,13 @@ final class Presence implements Listener {
 			int roll = random.nextInt(100);
 			if (roll < 30) whistle(player);
 			else if (roll < 55) knock(player);
-			else if (roll < 75) WhispersPlugin.snuffTorches(player.getLocation(), 12, random.nextInt(1, 3));
-			else if (roll < 90) footsteps(player);
-			else if (!scared[0]) {
+			else if (roll < 60) {
+				if (!torchAttempted[0]) {
+					torchAttempted[0] = true;
+					WhispersPlugin.snuffTorches(player.getLocation(), 12, 1);
+				}
+			} else if (roll < 75) footsteps(player);
+			else if (roll == 75 && !scared[0]) {
 				scared[0] = true;
 				jumpscare(player);
 			}

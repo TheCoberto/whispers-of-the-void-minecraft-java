@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+- Natural disguises roll at 8% every 2.5 minutes per eligible player (was 3%); with Citizens, 60% are Shifted Players (was one in eleven) and 40% are mobs. Eyes roll at 10% every 2.5 minutes (was 25%), natural Shifters at 1.5% every 5 minutes (was 4%), Herobrine at 5% every 5 minutes (was 15%), and presence at 2% every 4 minutes (was 3%).
+- Presence jumpscares roll at 1% every 5 seconds (was 10%). It attempts to remove at most one torch per event, with a 5% chance per roll (was 20%, removing up to two each time).
+- The default boss chance is 1 in 2,000 (was 1 in 1,000). Existing explicit `boss-chance` settings are preserved.
+
 ## 1.0.7
 - Mutant Creeper explosions are weaker (power 5, down from 8) and have a 10-second attack cooldown. Natural spawns announce themselves in chat and despawn after 5 minutes without players within 48 blocks; summoned ones do not despawn.
 
