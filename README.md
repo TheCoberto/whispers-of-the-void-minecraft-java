@@ -11,7 +11,7 @@ Paper port of the Bedrock add-on [whispers-of-the-void](https://github.com/TheCo
 - **Eyes in the Dark**: pale eyes in the darkness that blink, and vanish when you get within 12 blocks.
 - **Staring animals**: if you haven't slept in over a day, very rarely a herd of farm animals freezes and stares at you in total silence, then goes back to normal.
 
-Natural spawns are rolled per survival or adventure player in the Overworld: disguises have an 8% chance every 2.5 minutes. With Citizens installed, 60% of disguises are Shifted Players and 40% are mobs; without it, all are mobs. Eyes have a 10% chance every 2.5 minutes; far-off Shifters have a 1.5% chance and Herobrine a 5% chance every 5 minutes; presence has a 2% chance every 4 minutes. A valid loaded standing spot is still required, and nearby creatures can block a spawn. `/whispers spawns shifter on|off` controls both disguises and far-off Shifters.
+Natural spawns are rolled per survival or adventure player in the Overworld: disguises have a 6% chance every 2.5 minutes. With Citizens installed, 60% of disguises are Shifted Players and 40% are mobs; without it, all are mobs. Eyes have a 10% chance every 2.5 minutes; far-off Shifters have a 1.5% chance and Herobrine a 5% chance every 5 minutes; presence has a 2% chance every 4 minutes. A valid loaded standing spot is still required, and nearby creatures can block a spawn. `/whispers spawns shifter on|off` controls both disguises and far-off Shifters.
 
 ## Bosses (`/whispers summon`, or very rarely on their own)
 

@@ -39,7 +39,7 @@ public final class WhispersPlugin extends JavaPlugin {
 	}
 
 	private static final List<Rule> RULES = List.of(
-			new Rule("shifter", "disguise", 3000, 0.08, 24, 48, 15),
+			new Rule("shifter", "disguise", 3000, 0.06, 24, 48, 15),
 			new Rule("shifter", "shifter", 6000, 0.015, 30, 48, 15),
 			new Rule("presence", "presence", 4800, 0.02, 16, 32, 7),
 			new Rule("herobrine", "herobrine", 6000, 0.05, 28, 48, 15),

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.9
+- Natural disguises roll at 6% every 2.5 minutes per eligible player (was 8%): about one every 40 minutes per player instead of one every half hour.
+
 ## 1.0.8
 - Natural disguises roll at 8% every 2.5 minutes per eligible player (was 3%); with Citizens, 60% are Shifted Players (was one in eleven) and 40% are mobs. Eyes roll at 10% every 2.5 minutes (was 25%), natural Shifters at 1.5% every 5 minutes (was 4%), Herobrine at 5% every 5 minutes (was 15%), and presence at 2% every 4 minutes (was 3%).
 - Presence jumpscares roll at 1% every 5 seconds (was 10%). It attempts to remove at most one torch per event, with a 5% chance per roll (was 20%, removing up to two each time).
