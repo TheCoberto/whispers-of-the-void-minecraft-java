@@ -8,6 +8,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.attribute.Attribute;
@@ -26,6 +27,8 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
@@ -412,8 +415,26 @@ final class Shifter implements Listener {
 	@EventHandler
 	public void onDeath(EntityDeathEvent event) {
 		if (isShifter(event.getEntity())) {
-			event.getDrops().clear(); // no ender pearls
+			event.getDrops().clear(); // no ender pearls from the Enderman/Husk underneath
+			event.setDroppedExp(0);
 			shifters.remove(event.getEntity().getUniqueId());
+			if (event.getEntity().getKiller() == null) return;
+			event.getDrops().add(new ItemStack(Material.ENDER_PEARL, ThreadLocalRandom.current().nextInt(2, 5)));
+			event.getDrops().add(new ItemStack(Material.ECHO_SHARD));
+			event.getDrops().add(shiftersEye());
+			event.setDroppedExp(75);
 		}
+	}
+
+	/** The trophy for killing the Shifter. */
+	private static ItemStack shiftersEye() {
+		ItemStack eye = new ItemStack(Material.ENDER_EYE);
+		ItemMeta meta = eye.getItemMeta();
+		meta.itemName(net.kyori.adventure.text.Component.text("Shifter's Eye", net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE));
+		meta.lore(List.of(net.kyori.adventure.text.Component.text("It's still watching.", net.kyori.adventure.text.format.NamedTextColor.GRAY)
+				.decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, true)));
+		meta.setEnchantmentGlintOverride(true);
+		eye.setItemMeta(meta);
+		return eye;
 	}
 }

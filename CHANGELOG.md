@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.0
+- Killing the Shifter is worth it now: when a player gets the kill it drops 75 XP, 2-4 ender pearls, an echo shard and the **Shifter's Eye** (a glinting ender eye trophy, "It's still watching."). Shifters that die any other way still drop nothing.
+
 ## 1.0.9
 - Natural disguises roll at 6% every 2.5 minutes per eligible player (was 8%): about one every 40 minutes per player instead of one every half hour.
 
