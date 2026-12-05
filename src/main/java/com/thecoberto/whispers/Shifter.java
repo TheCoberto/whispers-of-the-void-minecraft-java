@@ -80,6 +80,8 @@ final class Shifter implements Listener {
 		int vanishAfter = 20 * ThreadLocalRandom.current().nextInt(30, 61);
 		/** How long the player has kept looking straight at it. */
 		int watchedTicks;
+		/** A watcher in a safe world: never chases, can't be hurt, vanishes without blinding. */
+		boolean harmless;
 	}
 
 	private final WhispersPlugin plugin;
@@ -154,6 +156,22 @@ final class Shifter implements Listener {
 		State state = shifters.get(shifter.getUniqueId());
 		if (state != null && ThreadLocalRandom.current().nextBoolean()) {
 			state.mood = Mood.WATCH;
+			state.vanishAfter = 20 * ThreadLocalRandom.current().nextInt(20, 41);
+		}
+		return shifter;
+	}
+
+	/**
+	 * A Shifter for safe worlds (minigames, lounges): it only stands far off and stares,
+	 * then fades away. It never chases, can't be hurt (so no kill rewards) and doesn't blind.
+	 */
+	Mob spawnWatcher(Location at) {
+		Mob shifter = spawnShifter(at);
+		shifter.setInvulnerable(true);
+		State state = shifters.get(shifter.getUniqueId());
+		if (state != null) {
+			state.mood = Mood.WATCH;
+			state.harmless = true;
 			state.vanishAfter = 20 * ThreadLocalRandom.current().nextInt(20, 41);
 		}
 		return shifter;
@@ -294,9 +312,10 @@ final class Shifter implements Listener {
 				// comes for you instead); left alone, it fades away after 20-40 seconds.
 				shifter.getPathfinder().stopPathfinding();
 				if (distance <= WATCH_VANISH_RANGE) {
+					if (state.harmless) return vanish(shifter, false);
 					if (ThreadLocalRandom.current().nextInt(4) == 0) chase(shifter, player, state);
 					else return vanish(shifter);
-				} else if (state.moodTicks > state.vanishAfter) return vanish(shifter);
+				} else if (state.moodTicks > state.vanishAfter) return vanish(shifter, !state.harmless);
 			}
 			case SEEKER -> {
 				// Sniffs you out unless you sneak.
@@ -338,10 +357,14 @@ final class Shifter implements Listener {
 
 	/** Vanishes in smoke, blinding players nearby for 5 seconds. Returns true for the tick loop. */
 	private boolean vanish(Mob shifter) {
+		return vanish(shifter, true);
+	}
+
+	private boolean vanish(Mob shifter, boolean blind) {
 		Location at = shifter.getLocation();
 		WhispersPlugin.smoke(at);
 		at.getWorld().playSound(at, Sound.ENTITY_ENDERMAN_TELEPORT, SoundCategory.HOSTILE, 1f, 0.5f);
-		for (Player p : at.getWorld().getPlayers()) {
+		if (blind) for (Player p : at.getWorld().getPlayers()) {
 			if (p.getLocation().distance(at) <= 10 && WhispersPlugin.isPlaying(p)) {
 				p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 20 * 5, 0));
 			}

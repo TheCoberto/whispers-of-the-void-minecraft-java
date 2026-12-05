@@ -93,6 +93,11 @@ public final class WhispersPlugin extends JavaPlugin {
 		return getConfig().getBoolean("spawns." + setting, true);
 	}
 
+	/** Worlds meant to be safe (minigames, lounges): creatures there only watch from afar. */
+	boolean isWatchOnly(World world) {
+		return getConfig().getStringList("watch-only-worlds").stream().anyMatch(name -> name.equalsIgnoreCase(world.getName()));
+	}
+
 	// ---------- Natural spawning ----------
 
 	private void spawnTick() {
@@ -101,12 +106,20 @@ public final class WhispersPlugin extends JavaPlugin {
 			if (tick % rule.everyTicks() != 0 || !enabled(rule.setting())) continue;
 			for (Player player : Bukkit.getOnlinePlayers()) {
 				if (player.getWorld().getEnvironment() != World.Environment.NORMAL || !isPlaying(player)) continue;
-				if (ThreadLocalRandom.current().nextDouble() >= rule.chance()) continue;
+				boolean watchOnly = isWatchOnly(player.getWorld());
+				// Safe worlds (minigames, lounges): only watchers, never anything that attacks or blinds.
+				if (watchOnly && (rule.kind().equals("disguise") || rule.kind().equals("presence"))) continue;
+				double chance = watchOnly ? rule.chance() * getConfig().getDouble("watch-only-chance", 0.5) : rule.chance();
+				if (ThreadLocalRandom.current().nextDouble() >= chance) continue;
 				// Like the Bedrock density limit: one of each near a player at a time.
 				if (nearby(player.getLocation(), rule.kind(), 64)) continue;
 				Location spot = findSpot(player.getLocation(), rule.minDistance(), rule.maxDistance(), rule.maxLight());
 				if (spot == null) continue;
-				if (rule.kind().equals("shifter")) {
+				if (rule.kind().equals("shifter") && watchOnly) {
+					// Safe worlds: a harmless watcher, far off, that fades away.
+					spot.setDirection(player.getLocation().toVector().subtract(spot.toVector()));
+					shifter.spawnWatcher(spot);
+				} else if (rule.kind().equals("shifter")) {
 					// Natural Shifters face the player and may just stand there watching.
 					spot.setDirection(player.getLocation().toVector().subtract(spot.toVector()));
 					shifter.spawnNatural(spot);
