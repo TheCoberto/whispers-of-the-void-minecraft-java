@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0
+- Other plugins can make Eyes, Herobrine or the bosses come more often for a while (`boost` and `clearBoosts`). Coberto's Utilities uses it for the Face Moon's moods. Boosts never reach watch-only worlds, extra bosses have a limit, and Mutant Creepers that come from a boost don't break blocks.
+
 ## 1.1.0
 - Killing the Shifter is worth it now: when a player gets the kill it drops 75 XP, 2-4 ender pearls, an echo shard and the **Shifter's Eye** (a glinting ender eye trophy, "It's still watching."). Shifters that die any other way still drop nothing.
 

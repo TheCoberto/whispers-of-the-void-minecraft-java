@@ -1,9 +1,12 @@
 package com.thecoberto.whispers;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -57,6 +60,14 @@ public final class WhispersPlugin extends JavaPlugin {
 	/** Herobrine and Shifted Players, or null without Citizens. */
 	Npcs npcs;
 
+	/** Extra spawning asked for by another plugin; lasts until clearBoosts or a restart. */
+	private record Boost(double multiplier, int limit, Predicate<Player> who) {
+	}
+
+	private static final int BOOST_EVERY = 200;
+	private final Map<String, Boost> boosts = new HashMap<>();
+	private int boostedBosses;
+
 	private long tick;
 
 	@Override
@@ -98,10 +109,57 @@ public final class WhispersPlugin extends JavaPlugin {
 		return getConfig().getStringList("watch-only-worlds").stream().anyMatch(name -> name.equalsIgnoreCase(world.getName()));
 	}
 
+	// ---------- Boosts (Coberto's Utilities' Face Moon calls these by reflection) ----------
+
+	/**
+	 * Makes a creature spawn about multiplier times as often around the players who pass the test.
+	 * creature is "eyes", "herobrine" or "bosses". limit is how many can be near a player at once,
+	 * or for bosses, how many extra ones can come in all. Creatures turned off stay off.
+	 */
+	public void boost(String creature, double multiplier, int limit, Predicate<Player> who) {
+		boosts.put(creature, new Boost(multiplier, limit, who));
+		if (creature.equals("bosses")) boostedBosses = 0;
+	}
+
+	public void clearBoosts() {
+		boosts.clear();
+	}
+
+	/** Whether this natural spawn becomes an extra boss. Counts it if so. */
+	boolean rollBoostedBoss(Location at, double baseChance) {
+		Boost boost = boosts.get("bosses");
+		if (boost == null || boostedBosses >= boost.limit()) return false;
+		if (ThreadLocalRandom.current().nextDouble() >= baseChance * boost.multiplier()) return false;
+		Player near = nearestPlayer(at, 128);
+		return near != null && boost.who().test(near);
+	}
+
+	void countBoostedBoss() {
+		boostedBosses++;
+	}
+
+	/** On top of the normal rolls, in small steps so a boost is felt within one night. */
+	private void boostTick() {
+		for (Rule rule : RULES) {
+			Boost boost = boosts.get(rule.kind());
+			if (boost == null || !enabled(rule.setting())) continue;
+			double chance = rule.chance() * boost.multiplier() * BOOST_EVERY / rule.everyTicks();
+			for (Player player : Bukkit.getOnlinePlayers()) {
+				if (player.getWorld().getEnvironment() != World.Environment.NORMAL || !isPlaying(player)
+						|| isWatchOnly(player.getWorld()) || !boost.who().test(player)) continue;
+				if (ThreadLocalRandom.current().nextDouble() >= chance) continue;
+				if (countNearby(player.getLocation(), rule.kind(), 64) >= boost.limit()) continue;
+				Location spot = findSpot(player.getLocation(), rule.minDistance(), rule.maxDistance(), rule.maxLight());
+				if (spot != null) spawn(rule.kind(), spot, player);
+			}
+		}
+	}
+
 	// ---------- Natural spawning ----------
 
 	private void spawnTick() {
 		tick += 20;
+		if (!boosts.isEmpty() && tick % BOOST_EVERY == 0) boostTick();
 		for (Rule rule : RULES) {
 			if (tick % rule.everyTicks() != 0 || !enabled(rule.setting())) continue;
 			for (Player player : Bukkit.getOnlinePlayers()) {
@@ -197,10 +255,11 @@ public final class WhispersPlugin extends JavaPlugin {
 	}
 
 	static boolean nearby(Location at, String kind, double radius) {
-		for (Entity e : at.getWorld().getNearbyEntities(at, radius, radius, radius)) {
-			if (kind.equals(kindOf(e))) return true;
-		}
-		return false;
+		return countNearby(at, kind, radius) > 0;
+	}
+
+	static int countNearby(Location at, String kind, double radius) {
+		return at.getWorld().getNearbyEntities(at, radius, radius, radius, e -> kind.equals(kindOf(e))).size();
 	}
 
 	/** Survival or adventure: creative and spectator players are left alone. */

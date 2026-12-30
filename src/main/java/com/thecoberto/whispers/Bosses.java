@@ -65,6 +65,8 @@ final class Bosses implements Listener {
 	private final NamespacedKey naturalMutantCreeperKey;
 	private final NamespacedKey lastNearbyPlayerKey;
 	private final NamespacedKey nextBlastAllowedKey;
+	/** On Mutant Creepers from a boost: their blasts never break blocks. */
+	private final NamespacedKey sparesBlocksKey;
 	private long now;
 
 	Bosses(WhispersPlugin plugin) {
@@ -72,6 +74,7 @@ final class Bosses implements Listener {
 		naturalMutantCreeperKey = new NamespacedKey(plugin, "natural_mutant_creeper");
 		lastNearbyPlayerKey = new NamespacedKey(plugin, "mutant_creeper_last_nearby_player");
 		nextBlastAllowedKey = new NamespacedKey(plugin, "mutant_creeper_next_blast_allowed");
+		sparesBlocksKey = new NamespacedKey(plugin, "mutant_creeper_spares_blocks");
 		Bukkit.getScheduler().runTaskTimer(plugin, this::tickKings, 10, 10);
 		Bukkit.getScheduler().runTaskTimer(plugin, this::tickNaturalMutantCreepers, 20, 20);
 	}
@@ -88,10 +91,10 @@ final class Bosses implements Listener {
 	// ---------- Mutant Creeper ----------
 
 	void spawnMutantCreeper(Location at) {
-		spawnMutantCreeper(at, false);
+		spawnMutantCreeper(at, false, false);
 	}
 
-	private void spawnMutantCreeper(Location at, boolean naturalSpawn) {
+	private void spawnMutantCreeper(Location at, boolean naturalSpawn, boolean sparesBlocks) {
 		at.getWorld().spawn(at, Creeper.class, CreatureSpawnEvent.SpawnReason.CUSTOM, c -> {
 			WhispersPlugin.tag(c, "mutant_creeper");
 			c.customName(bossName("Mutant Creeper", NamedTextColor.GREEN));
@@ -100,6 +103,7 @@ final class Bosses implements Listener {
 			setBase(c, Attribute.GENERIC_MOVEMENT_SPEED, 0.26);
 			setBase(c, Attribute.GENERIC_SCALE, 2.4);
 			c.setRemoveWhenFarAway(false);
+			if (sparesBlocks) c.getPersistentDataContainer().set(sparesBlocksKey, PersistentDataType.BYTE, (byte) 1);
 			if (naturalSpawn) {
 				c.getPersistentDataContainer().set(naturalMutantCreeperKey, PersistentDataType.BYTE, (byte) 1);
 				c.getPersistentDataContainer().set(lastNearbyPlayerKey, PersistentDataType.LONG, System.currentTimeMillis());
@@ -121,7 +125,8 @@ final class Bosses implements Listener {
 		creeper.getPersistentDataContainer().set(
 				nextBlastAllowedKey, PersistentDataType.LONG, nowMillis + MUTANT_CREEPER_ATTACK_COOLDOWN_MILLIS);
 		Location center = creeper.getLocation().add(0, 1.5, 0);
-		boolean breaksBlocks = Boolean.TRUE.equals(creeper.getWorld().getGameRuleValue(GameRule.MOB_GRIEFING));
+		boolean breaksBlocks = !creeper.getPersistentDataContainer().has(sparesBlocksKey, PersistentDataType.BYTE)
+				&& Boolean.TRUE.equals(creeper.getWorld().getGameRuleValue(GameRule.MOB_GRIEFING));
 		creeper.getWorld().createExplosion(center, BLAST_POWER, false, breaksBlocks, creeper);
 		creeper.setIgnited(false);
 		creeper.setFuseTicks(0);
@@ -260,10 +265,13 @@ final class Bosses implements Listener {
 			default -> null;
 		};
 		if (kind == null) return;
-		if (ThreadLocalRandom.current().nextDouble() >= plugin.getConfig().getDouble("boss-chance", 0.0005)) return;
+		double chance = plugin.getConfig().getDouble("boss-chance", 0.0005);
+		boolean boosted = plugin.rollBoostedBoss(at, chance);
+		if (!boosted && ThreadLocalRandom.current().nextDouble() >= chance) return;
 		if (WhispersPlugin.nearby(at, kind, 128)) return;
+		if (boosted) plugin.countBoostedBoss();
 		event.setCancelled(true);
-		if (kind.equals("mutant_creeper")) spawnMutantCreeper(at, true);
+		if (kind.equals("mutant_creeper")) spawnMutantCreeper(at, true, boosted);
 		else spawnSkeletonKing(at);
 		for (Player p : playersNear(at, 48)) {
 			p.playSound(p, Sound.ENTITY_WITHER_AMBIENT, SoundCategory.HOSTILE, 0.8f, 0.5f);
